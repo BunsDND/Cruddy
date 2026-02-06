@@ -1,0 +1,64 @@
+{% extends 'home/base.html' %}
+
+{% block content %}
+<div class="posts-container">
+    <h1>All Posts</h1>
+    
+    {% for item in items %}
+    <div class="post-card">
+        <div class="vote-section">
+            {% if user.is_authenticated %}
+                <button class="vote-btn upvote" onclick="vote({{ item.pk }}, 'upvote')" title="Upvote">
+                    ▲
+                </button>
+            {% else %}
+                <a href="{% url 'login' %}?next={% url 'home' %}" class="vote-btn upvote" title="Upvote (Login required)">
+                    ▲
+                </a>
+            {% endif %}
+            <div class="score" id="score-{{ item.pk }}">{{ item.score }}</div>
+            {% if user.is_authenticated %}
+                <button class="vote-btn downvote" onclick="vote({{ item.pk }}, 'downvote')" title="Downvote">
+                    ▼
+                </button>
+            {% else %}
+                <a href="{% url 'login' %}?next={% url 'home' %}" class="vote-btn downvote" title="Downvote (Login required)">
+                    ▼
+                </a>
+            {% endif %}
+        </div>
+        
+        <div class="post-content">
+            <h2><a href="{% url 'item_detail' item.pk %}">{{ item.title }}</a></h2>
+            <p class="post-preview">{{ item.body|truncatewords:30 }}</p>
+            <div class="post-author">
+                {% if item.author %}
+                    <span class="author-avatar-small">{{ item.author.username|first|upper }}</span>
+                    <a href="{% url 'user_profile' item.author.username %}" class="author-name">{{ item.author.username }}</a>
+                {% else %}
+                    <span class="author-name">Anonymous</span>
+                {% endif %}
+            </div>
+            <div class="post-meta">
+                <span class="votes-info">
+                    <span id="upvotes-{{ item.pk }}">{{ item.upvotes }}</span> upvotes • 
+                    <span id="downvotes-{{ item.pk }}">{{ item.downvotes }}</span> downvotes • 
+                    <a href="{% url 'item_detail' item.pk %}">{{ item.get_comment_count }} comment{{ item.get_comment_count|pluralize }}</a>
+                </span>
+                <span class="post-actions">
+                    {% if user.is_authenticated and user == item.author %}
+                        <a href="{% url 'item_update' item.pk %}">Edit</a>
+                        <a href="{% url 'item_delete' item.pk %}" class="delete-link">Delete</a>
+                    {% endif %}
+                </span>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="empty-state">
+        <p>No posts yet. <a href="{% url 'item_create' %}">Create the first one!</a></p>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
+

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Cruddy - Reddit Style CRUD{% endblock %}</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'home/style.css' %}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a href="{% url 'home' %}" class="logo">Cruddy</a>
+            <div class="nav-links">
+                {% if user.is_authenticated %}
+                    <a href="{% url 'profile' %}" class="profile-link">{{ user.username }}</a>
+                    <a href="{% url 'item_create' %}" class="create-btn">Create Post</a>
+                    <a href="{% url 'logout' %}" class="logout-btn">Logout</a>
+                {% else %}
+                    <a href="{% url 'login' %}" class="login-btn">Log In</a>
+                    <a href="{% url 'signup' %}" class="signup-btn">Sign Up</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+    
+    <div class="container main-content">
+        {% if messages %}
+            <div class="messages">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+        
+        {% block content %}
+        {% endblock %}
+    </div>
+    
+    <script>
+        // Get CSRF token
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        
+        // AJAX voting functionality for items
+        function vote(itemId, voteType) {
+            const csrftoken = getCookie('csrftoken');
+            const currentUrl = window.location.pathname;
+            fetch(`/items/${itemId}/${voteType}/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrftoken,
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Content-Type': 'application/json'
+                },
+                credentials: 'same-origin',
+                redirect: 'follow'
+            })
+            .then(response => {
+                // Check if response is a redirect (authentication required)
+                if (response.redirected) {
+                    window.location.href = `/login/?next=${encodeURIComponent(currentUrl)}`;
+                    return;
+                }
+                if (!response.ok) {
+                    // If 403 or other error, redirect to login
+                    if (response.status === 403 || response.status === 302) {
+                        window.location.href = `/login/?next=${encodeURIComponent(currentUrl)}`;
+                        return;
+                    }
+                    throw new Error('Network response was not ok');
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data) {
+                    document.getElementById(`upvotes-${itemId}`).textContent = data.upvotes;
+                    document.getElementById(`downvotes-${itemId}`).textContent = data.downvotes;
+                    document.getElementById(`score-${itemId}`).textContent = data.score;
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                // Redirect to login if authentication is required
+                window.location.href = `/login/?next=${encodeURIComponent(currentUrl)}`;
+            });
+        }
+        
+        // AJAX voting functionality for comments
+        function commentVote(commentId, voteType) {
+            const csrftoken = getCookie('csrftoken');
+            const currentUrl = window.location.pathname;
+            fetch(`/comments/${commentId}/${voteType}/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrftoken,
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Content-Type': 'application/json'
+                },
+                credentials: 'same-origin',
+                redirect: 'follow'
+            })
+            .then(response => {
+                // Check if response is a redirect (authentication required)
+                if (response.redirected) {
+                    window.location.href = `/login/?next=${encodeURIComponent(currentUrl)}`;
+                    return;
+                }
+                if (!response.ok) {
+                    // If 403 or other error, redirect to login
+                    if (response.status === 403 || response.status === 302) {
+                        window.location.href = `/login/?next=${encodeURIComponent(currentUrl)}`;
+                        return;
+                    }
+                    throw new Error('Network response was not ok');
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data) {
+                    document.getElementById(`comment-upvotes-${commentId}`).textContent = data.upvotes;
+                    document.getElementById(`comment-downvotes-${commentId}`).textContent = data.downvotes;
+                    document.getElementById(`comment-score-${commentId}`).textContent = data.score;
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                // Redirect to login if authentication is required
+                window.location.href = `/login/?next=${encodeURIComponent(currentUrl)}`;
+            });
+        }
+    </script>
+</body>
+</html>
+

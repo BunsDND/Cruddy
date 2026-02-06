@@ -1,0 +1,153 @@
+{% extends 'home/base.html' %}
+
+{% block content %}
+<div class="post-detail">
+    <div class="post-card">
+        <div class="vote-section">
+            {% if user.is_authenticated %}
+                <button class="vote-btn upvote" onclick="vote({{ item.pk }}, 'upvote')" title="Upvote">
+                    ▲
+                </button>
+            {% else %}
+                <a href="{% url 'login' %}?next={% url 'item_detail' item.pk %}" class="vote-btn upvote" title="Upvote (Login required)">
+                    ▲
+                </a>
+            {% endif %}
+            <div class="score" id="score-{{ item.pk }}">{{ item.score }}</div>
+            {% if user.is_authenticated %}
+                <button class="vote-btn downvote" onclick="vote({{ item.pk }}, 'downvote')" title="Downvote">
+                    ▼
+                </button>
+            {% else %}
+                <a href="{% url 'login' %}?next={% url 'item_detail' item.pk %}" class="vote-btn downvote" title="Downvote (Login required)">
+                    ▼
+                </a>
+            {% endif %}
+        </div>
+        
+        <div class="post-content">
+            <div class="post-author-header">
+                {% if item.author %}
+                    <span class="author-avatar">{{ item.author.username|first|upper }}</span>
+                    <div class="author-info">
+                        <a href="{% url 'user_profile' item.author.username %}" class="author-name">{{ item.author.username }}</a>
+                        <span class="author-meta">Posted {{ item.created_at|date:"M d, Y" }}</span>
+                    </div>
+                {% else %}
+                    <span class="author-avatar">A</span>
+                    <div class="author-info">
+                        <span class="author-name">Anonymous</span>
+                        <span class="author-meta">Posted {{ item.created_at|date:"M d, Y" }}</span>
+                    </div>
+                {% endif %}
+            </div>
+            <h1>{{ item.title }}</h1>
+            <div class="post-body">
+                {{ item.body|linebreaks }}
+            </div>
+            <div class="post-meta">
+                <span class="votes-info">
+                    <span id="upvotes-{{ item.pk }}">{{ item.upvotes }}</span> upvotes • 
+                    <span id="downvotes-{{ item.pk }}">{{ item.downvotes }}</span> downvotes
+                </span>
+                <span class="post-actions">
+                    {% if user.is_authenticated and user == item.author %}
+                        <a href="{% url 'item_update' item.pk %}">Edit</a>
+                        <a href="{% url 'item_delete' item.pk %}" class="delete-link">Delete</a>
+                    {% endif %}
+                    <a href="{% url 'home' %}">Back to Home</a>
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Comment Form -->
+    {% if user.is_authenticated %}
+    <div class="comment-form-container">
+        <h2>Add a Comment</h2>
+        <form method="post" class="comment-form">
+            {% csrf_token %}
+            <input type="hidden" name="comment_submit" value="1">
+            <div class="form-group">
+                {{ comment_form.body }}
+                {% if comment_form.body.errors %}
+                    <div class="error">{{ comment_form.body.errors }}</div>
+                {% endif %}
+            </div>
+            <button type="submit" class="btn btn-primary">Post Comment</button>
+        </form>
+    </div>
+    {% else %}
+    <div class="comment-form-container">
+        <h2>Add a Comment</h2>
+        <div class="login-prompt">
+            <p>You must be <a href="{% url 'login' %}?next={% url 'item_detail' item.pk %}">logged in</a> to comment.</p>
+            <p>Don't have an account? <a href="{% url 'signup' %}">Sign up here</a>.</p>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Comments Section -->
+    <div class="comments-section">
+        <h2>{{ comments|length }} Comment{{ comments|length|pluralize }}</h2>
+        {% for comment in comments %}
+        <div class="comment-card">
+            <div class="vote-section">
+                {% if user.is_authenticated %}
+                    <button class="vote-btn upvote" onclick="commentVote({{ comment.pk }}, 'upvote')" title="Upvote">
+                        ▲
+                    </button>
+                {% else %}
+                    <a href="{% url 'login' %}?next={% url 'item_detail' item.pk %}" class="vote-btn upvote" title="Upvote (Login required)">
+                        ▲
+                    </a>
+                {% endif %}
+                <div class="score" id="comment-score-{{ comment.pk }}">{{ comment.score }}</div>
+                {% if user.is_authenticated %}
+                    <button class="vote-btn downvote" onclick="commentVote({{ comment.pk }}, 'downvote')" title="Downvote">
+                        ▼
+                    </button>
+                {% else %}
+                    <a href="{% url 'login' %}?next={% url 'item_detail' item.pk %}" class="vote-btn downvote" title="Downvote (Login required)">
+                        ▼
+                    </a>
+                {% endif %}
+            </div>
+            
+            <div class="comment-content">
+                <div class="comment-author-header">
+                    {% if comment.author %}
+                        <span class="author-avatar-small">{{ comment.author.username|first|upper }}</span>
+                        <a href="{% url 'user_profile' comment.author.username %}" class="author-name">{{ comment.author.username }}</a>
+                    {% else %}
+                        <span class="author-avatar-small">A</span>
+                        <span class="author-name">Anonymous</span>
+                    {% endif %}
+                    <span class="comment-time">{{ comment.created_at|date:"M d, Y g:i A" }}</span>
+                </div>
+                <div class="comment-body">
+                    {{ comment.body|linebreaks }}
+                </div>
+                <div class="comment-meta">
+                    <span class="votes-info">
+                        <span id="comment-upvotes-{{ comment.pk }}">{{ comment.upvotes }}</span> upvotes • 
+                        <span id="comment-downvotes-{{ comment.pk }}">{{ comment.downvotes }}</span> downvotes
+                    </span>
+                    <span class="comment-actions">
+                        {% if user.is_authenticated and user == comment.author %}
+                            <a href="{% url 'comment_update' comment.pk %}">Edit</a>
+                            <a href="{% url 'comment_delete' comment.pk %}" class="delete-link">Delete</a>
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="empty-comments">
+            <p>No comments yet. Be the first to comment!</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
